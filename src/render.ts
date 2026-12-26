@@ -91,9 +91,15 @@ function renderDoorDrawable(
   const outer = quad(0, 1, 0, h);
   const depth = (outer[0][2] + outer[1][2] + outer[2][2] + outer[3][2]) / 4 + 0.15;
 
+  // Detect near edge-on wall (e.g. vertical wall at rotation=0°) so doors stay unmistakably visible
+  const faceW = Math.hypot(outer[1][0] - outer[0][0], outer[1][1] - outer[0][1]);
+  const faceH = Math.hypot(outer[3][0] - outer[0][0], outer[3][1] - outer[0][1]);
+  const edgeOn = Math.abs((outer[1][0] - outer[0][0]) * (outer[3][1] - outer[0][1]) - (outer[1][1] - outer[0][1]) * (outer[3][0] - outer[0][0])) < Math.max(1, faceW * faceH) * 0.22;
+
   let svg = `<polygon points="${ptsStr(outer)}" fill="${fill}" stroke="${trim}" stroke-width="1.2" stroke-linejoin="round"/>`;
-  // Top jamb line
-  svg += `<line x1="${fmt(outer[3][0])}" y1="${fmt(outer[3][1])}" x2="${fmt(outer[2][0])}" y2="${fmt(outer[2][1])}" stroke="${trim}" stroke-width="1.8" stroke-linecap="round"/>`;
+  // Crisp white top header bar (especially clear on edge-on walls at rotation=0°)
+  svg += `<line x1="${fmt(outer[3][0])}" y1="${fmt(outer[3][1])}" x2="${fmt(outer[2][0])}" y2="${fmt(outer[2][1])}" stroke="${fill}" stroke-width="${edgeOn ? "4.6" : "2.4"}" stroke-linecap="butt"/>`;
+  svg += `<line x1="${fmt(outer[3][0])}" y1="${fmt(outer[3][1])}" x2="${fmt(outer[2][0])}" y2="${fmt(outer[2][1])}" stroke="${trim}" stroke-width="1.2" stroke-linecap="round"/>`;
 
   const leaves: [number, number][] = isDouble ? [[0.03, 0.485], [0.515, 0.97]] : [[0.05, 0.95]];
   for (const [l0, l1] of leaves) {
@@ -109,17 +115,17 @@ function renderDoorDrawable(
     const mid = lerp2(a, b, 0.5);
     const mb = S(mid[0], mid[1], zb);
     const mt = S(mid[0], mid[1], zb + h);
-    svg += `<line x1="${fmt(mb[0])}" y1="${fmt(mb[1])}" x2="${fmt(mt[0])}" y2="${fmt(mt[1])}" stroke="${darkMode ? "#4c5566" : "#8b94a5"}" stroke-width="1"/>`;
+    svg += `<line x1="${fmt(mb[0])}" y1="${fmt(mb[1])}" x2="${fmt(mt[0])}" y2="${fmt(mt[1])}" stroke="${darkMode ? "#4c5566" : "#8b94a5"}" stroke-width="${edgeOn ? "1.6" : "1"}"/>`;
     // Twin knobs near center seam
     const k1p = lerp2(a, b, 0.43);
     const k2p = lerp2(a, b, 0.57);
-    const k1 = S(k1p[0], k1p[1], zb + h * 0.48);
-    const k2 = S(k2p[0], k2p[1], zb + h * 0.48);
+    const k1 = S(k1p[0], k1p[1], zb + (edgeOn ? h : h * 0.48));
+    const k2 = S(k2p[0], k2p[1], zb + (edgeOn ? h : h * 0.48));
     svg += `<circle cx="${fmt(k1[0])}" cy="${fmt(k1[1])}" r="1.4" fill="${knobColor}"/>`;
     svg += `<circle cx="${fmt(k2[0])}" cy="${fmt(k2[1])}" r="1.4" fill="${knobColor}"/>`;
   } else {
     const kp = lerp2(a, b, 0.82);
-    const k = S(kp[0], kp[1], zb + h * 0.48);
+    const k = S(kp[0], kp[1], zb + (edgeOn ? h : h * 0.48));
     svg += `<circle cx="${fmt(k[0])}" cy="${fmt(k[1])}" r="1.3" fill="${knobColor}"/>`;
   }
 
@@ -140,20 +146,36 @@ function renderWindowDrawable(
   const q = [S(a[0], a[1], z0), S(b[0], b[1], z0), S(b[0], b[1], z1), S(a[0], a[1], z1)];
   const depth = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4 + 0.35;
 
-  const glass = darkMode ? "rgba(130,190,245,0.42)" : "rgba(145,205,250,0.58)";
+  const glass = darkMode ? "rgba(130,190,245,0.45)" : "rgba(145,205,250,0.62)";
+  const glassCap = darkMode ? "#74b9ff" : "#5aa9e6";
   const frame = darkMode ? "#c7d1e0" : "#ffffff";
   const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
   const panes = win.panes ?? (segLen >= 48 ? 2 : 1);
 
+  const faceW = Math.hypot(q[1][0] - q[0][0], q[1][1] - q[0][1]);
+  const faceH = Math.hypot(q[3][0] - q[0][0], q[3][1] - q[0][1]);
+  const edgeOn = Math.abs((q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[1][1] - q[0][1]) * (q[3][0] - q[0][0])) < Math.max(1, faceW * faceH) * 0.22;
+
   let svg = `<polygon points="${ptsStr(q)}" fill="${glass}" stroke="${frame}" stroke-width="1.4" stroke-linejoin="round"/>`;
-  // Window sill highlight
-  svg += `<line x1="${fmt(q[0][0])}" y1="${fmt(q[0][1])}" x2="${fmt(q[1][0])}" y2="${fmt(q[1][1])}" stroke="${frame}" stroke-width="2" stroke-linecap="round"/>`;
-  // Mullion dividers
-  for (let i = 1; i < panes; i++) {
-    const p = lerp2(a, b, i / panes);
-    const bot = S(p[0], p[1], z0);
-    const top = S(p[0], p[1], z1);
-    svg += `<line x1="${fmt(bot[0])}" y1="${fmt(bot[1])}" x2="${fmt(top[0])}" y2="${fmt(top[1])}" stroke="${frame}" stroke-width="1.1"/>`;
+  if (edgeOn) {
+    // Crisp top-wall glass + white frame band so side-wall windows read clearly even at rotation=0°
+    svg += `<line x1="${fmt(q[3][0])}" y1="${fmt(q[3][1])}" x2="${fmt(q[2][0])}" y2="${fmt(q[2][1])}" stroke="${frame}" stroke-width="5.2" stroke-linecap="butt"/>`;
+    svg += `<line x1="${fmt(q[3][0])}" y1="${fmt(q[3][1])}" x2="${fmt(q[2][0])}" y2="${fmt(q[2][1])}" stroke="${glassCap}" stroke-width="2.8" stroke-linecap="butt"/>`;
+    for (let i = 1; i < panes; i++) {
+      const p = lerp2(a, b, i / panes);
+      const tp = S(p[0], p[1], z1);
+      svg += `<circle cx="${fmt(tp[0])}" cy="${fmt(tp[1])}" r="1.4" fill="${frame}"/>`;
+    }
+  } else {
+    // Window sill highlight
+    svg += `<line x1="${fmt(q[0][0])}" y1="${fmt(q[0][1])}" x2="${fmt(q[1][0])}" y2="${fmt(q[1][1])}" stroke="${frame}" stroke-width="2" stroke-linecap="round"/>`;
+    // Mullion dividers
+    for (let i = 1; i < panes; i++) {
+      const p = lerp2(a, b, i / panes);
+      const bot = S(p[0], p[1], z0);
+      const top = S(p[0], p[1], z1);
+      svg += `<line x1="${fmt(bot[0])}" y1="${fmt(bot[1])}" x2="${fmt(top[0])}" y2="${fmt(top[1])}" stroke="${frame}" stroke-width="1.1"/>`;
+    }
   }
 
   return { depth, svg: `<g class="wall" aria-hidden="true">${svg}</g>` };
