@@ -23,7 +23,7 @@ function dt(s) {
   }
   return [t / (6 * n), e / (6 * n)];
 }
-function W(s, n, t) {
+function X(s, n, t) {
   const e = t[0] - n[0], r = t[1] - n[1], a = e * e + r * r;
   if (a < Y) return null;
   const l = e * (s[1] - n[1]) - r * (s[0] - n[0]);
@@ -42,17 +42,17 @@ function pt(s, n, t = [], e = [], r = [], a = []) {
   for (const h of s) {
     const c = h.polygon.length;
     for (let M = 0; M < c; M++) {
-      const u = h.polygon[M], L = h.polygon[(M + 1) % c], w = [0, 1];
+      const u = h.polygon[M], L = h.polygon[(M + 1) % c], x = [0, 1];
       for (const H of i) {
-        const T = W(H, u, L);
-        T !== null && w.push(T);
+        const T = X(H, u, L);
+        T !== null && x.push(T);
       }
-      w.sort((H, T) => H - T);
-      for (let H = 0; H < w.length - 1; H++) {
-        if (w[H + 1] - w[H] < Y) continue;
-        const T = [u[0] + (L[0] - u[0]) * w[H], u[1] + (L[1] - u[1]) * w[H]], E = [
-          u[0] + (L[0] - u[0]) * w[H + 1],
-          u[1] + (L[1] - u[1]) * w[H + 1]
+      x.sort((H, T) => H - T);
+      for (let H = 0; H < x.length - 1; H++) {
+        if (x[H + 1] - x[H] < Y) continue;
+        const T = [u[0] + (L[0] - u[0]) * x[H], u[1] + (L[1] - u[1]) * x[H]], E = [
+          u[0] + (L[0] - u[0]) * x[H + 1],
+          u[1] + (L[1] - u[1]) * x[H + 1]
         ], Z = [st(T), st(E)].sort().join("|");
         let o = d.get(Z);
         o || (o = { a: T, b: E, rooms: [] }, d.set(Z, o)), o.rooms.push(h);
@@ -66,12 +66,12 @@ function pt(s, n, t = [], e = [], r = [], a = []) {
     c.length === 2 && (M = l.get(c.join("|")) ?? "wall");
     const u = [(h.a[0] + h.b[0]) / 2, (h.a[1] + h.b[1]) / 2];
     for (const H of e)
-      W(u, H.a, H.b) !== null && (M = H.kind);
-    const L = h.rooms.map((H) => (H.level ?? 0) * n), w = h.rooms.length === 1 && !!h.rooms[0].outdoor;
+      X(u, H.a, H.b) !== null && (M = H.kind);
+    const L = h.rooms.map((H) => (H.level ?? 0) * n), x = h.rooms.length === 1 && !!h.rooms[0].outdoor;
     p.push({
       a: h.a,
       b: h.b,
-      kind: w ? "rail" : M,
+      kind: x ? "rail" : M,
       zlo: Math.min(...L),
       zhiBase: Math.max(...L),
       rooms: c
@@ -84,12 +84,12 @@ function pt(s, n, t = [], e = [], r = [], a = []) {
   for (const [h, c] of g) {
     const M = [];
     for (const u of p) {
-      const L = W(h, u.a, u.b), w = W(c, u.a, u.b);
-      if (L === null || w === null) {
+      const L = X(h, u.a, u.b), x = X(c, u.a, u.b);
+      if (L === null || x === null) {
         M.push(u);
         continue;
       }
-      const H = Math.min(L, w), T = Math.max(L, w), E = (Z) => [
+      const H = Math.min(L, x), T = Math.max(L, x), E = (Z) => [
         u.a[0] + (u.b[0] - u.a[0]) * Z,
         u.a[1] + (u.b[1] - u.a[1]) * Z
       ];
@@ -105,8 +105,8 @@ function ht(s, n = {}, t = 388, e = 6) {
   for (const S of s)
     for (const C of S.polygon)
       d += C[0], p += C[1], g++;
-  const h = g > 0 ? d / g : 0, c = g > 0 ? p / g : 0, M = r * Math.PI / 180, u = a * Math.PI / 180, L = Math.cos(M), w = Math.sin(M), H = Math.cos(u), T = Math.sin(u), E = (S, C, _ = 0) => {
-    const k = S - h, v = C - c, j = k * L - v * w, O = k * w + v * L;
+  const h = g > 0 ? d / g : 0, c = g > 0 ? p / g : 0, M = r * Math.PI / 180, u = a * Math.PI / 180, L = Math.cos(M), x = Math.sin(M), H = Math.cos(u), T = Math.sin(u), E = (S, C, _ = 0) => {
+    const k = S - h, v = C - c, j = k * L - v * x, O = k * x + v * L;
     return [j, O * H - _ * T, O * T + _ * H];
   };
   let Z = 1 / 0, o = -1 / 0, V = 1 / 0, y = -1 / 0;
@@ -118,7 +118,7 @@ function ht(s, n = {}, t = 388, e = 6) {
         v[0] < Z && (Z = v[0]), v[0] > o && (o = v[0]), v[1] < V && (V = v[1]), v[1] > y && (y = v[1]);
       }
   }
-  const x = Math.max(1, o - Z), b = Math.max(1, y - V), m = t / x;
+  const w = Math.max(1, o - Z), b = Math.max(1, y - V), m = t / w;
   return {
     project: E,
     screen: (S, C, _ = 0) => {
@@ -131,7 +131,7 @@ function ht(s, n = {}, t = 388, e = 6) {
     tiltRad: u
   };
 }
-var ft = "M19,7H11V14H3V5H1V20H3V17H21V20H23V11A4,4 0 0,0 19,7M7,13A3,3 0 0,0 10,10A3,3 0 0,0 7,7A3,3 0 0,0 4,10A3,3 0 0,0 7,13Z", ut = "M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z", gt = "M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z", mt = "M18.33 7.78A1 1 0 0 0 16.66 8.89A2 2 0 1 1 13 10V7.82A3 3 0 1 0 11 7.82V10A2 2 0 1 1 7.34 8.89A1 1 0 1 0 5.67 7.78A4 4 0 0 0 11 13.46V20A2 2 0 0 0 9 22H15A2 2 0 0 0 13 20V13.46A4 4 0 0 0 18.33 7.78M12 4A1 1 0 1 1 11 5A1 1 0 0 1 12 4Z", vt = "M3 6H21C21.55 6 22 6.45 22 7C22 7.55 21.55 8 21 8V19H19V17H15V19H13V8H5V19H3V8C2.45 8 2 7.55 2 7C2 6.45 2.45 6 3 6M16 10.5V11H18V10.5C18 10.22 17.78 10 17.5 10H16.5C16.22 10 16 10.22 16 10.5M16 14.5V15H18V14.5C18 14.22 17.78 14 17.5 14H16.5C16.22 14 16 14.22 16 14.5Z", yt = "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z", bt = "M12,3C10.89,3 10,3.89 10,5H3V19H2V21H22V19H21V5C21,3.89 20.11,3 19,3H12M12,5H19V19H12V5M5,11H7V13H5V11Z", _t = "M3,13A9,9 0 0,0 12,22C12,17 7.97,13 3,13M12,5.5A2.5,2.5 0 0,1 14.5,8A2.5,2.5 0 0,1 12,10.5A2.5,2.5 0 0,1 9.5,8A2.5,2.5 0 0,1 12,5.5M5.6,10.25A2.5,2.5 0 0,0 8.1,12.75C8.63,12.75 9.12,12.58 9.5,12.31C9.5,12.37 9.5,12.43 9.5,12.5A2.5,2.5 0 0,0 12,15A2.5,2.5 0 0,0 14.5,12.5C14.5,12.43 14.5,12.37 14.5,12.31C14.88,12.58 15.37,12.75 15.9,12.75C17.28,12.75 18.4,11.63 18.4,10.25C18.4,9.25 17.81,8.4 16.97,8C17.81,7.6 18.4,6.74 18.4,5.75C18.4,4.37 17.28,3.25 15.9,3.25C15.37,3.25 14.88,3.41 14.5,3.69C14.5,3.63 14.5,3.56 14.5,3.5A2.5,2.5 0 0,0 12,1A2.5,2.5 0 0,0 9.5,3.5C9.5,3.56 9.5,3.63 9.5,3.69C9.12,3.41 8.63,3.25 8.1,3.25A2.5,2.5 0 0,0 5.6,5.75C5.6,6.74 6.19,7.6 7.03,8C6.19,8.4 5.6,9.25 5.6,10.25M12,22A9,9 0 0,0 21,13C16,13 12,17 12,22Z", Ht = "M19,20H17V11H7V20H5V9L12,5L19,9V20M8,12H16V14H8V12M8,15H16V17H8V15M16,18V20H8V18H16Z", Vt = "M19,20H17V11H7V20H5V9L12,5L19,9V20M8,12H16V14H8V12Z", wt = "M12 4A3.5 3.5 0 0 0 8.5 7.5H10.5A1.5 1.5 0 0 1 12 6A1.5 1.5 0 0 1 13.5 7.5A1.5 1.5 0 0 1 12 9C11.45 9 11 9.45 11 10V11.75L2.4 18.2A1 1 0 0 0 3 20H21A1 1 0 0 0 21.6 18.2L13 11.75V10.85A3.5 3.5 0 0 0 15.5 7.5A3.5 3.5 0 0 0 12 4M12 13.5L18 18H6Z", xt = "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z", Mt = "M12,3L2,12H5V20H19V12H22L12,3M10,8H14V18H12V10H10V8Z", At = "M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z", Ct = "M11 15H6L13 1V9H18L11 23V15Z", $t = "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z", kt = "M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z", Lt = "M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z", St = "M11,13H13V16H16V11H18L12,6L6,11H8V16H11V13M12,1L21,5V11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1Z", Tt = "M21,14V15C21,16.91 19.93,18.57 18.35,19.41L19,22H17L16.5,20C16.33,20 16.17,20 16,20H8C7.83,20 7.67,20 7.5,20L7,22H5L5.65,19.41C4.07,18.57 3,16.91 3,15V14H2V12H20V5A1,1 0 0,0 19,4C18.5,4 18.12,4.34 18,4.79C18.63,5.33 19,6.13 19,7H13A3,3 0 0,1 16,4C16.06,4 16.11,4 16.17,4C16.58,2.84 17.69,2 19,2A3,3 0 0,1 22,5V14H21V14M19,14H5V15A3,3 0 0,0 8,18H16A3,3 0 0,0 19,15V14Z", Et = "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z", Rt = "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z", Zt = "M15,5V9H11V13H7V17H3V20H10V16H14V12H18V8H22V5H15Z", zt = "M6,14H8L11,17H9L6,14M4,4H5V3A1,1 0 0,1 6,2H10A1,1 0 0,1 11,3V4H13V3A1,1 0 0,1 14,2H18A1,1 0 0,1 19,3V4H20A2,2 0 0,1 22,6V19A2,2 0 0,1 20,21V22H17V21H7V22H4V21A2,2 0 0,1 2,19V6A2,2 0 0,1 4,4M18,7A1,1 0 0,1 19,8A1,1 0 0,1 18,9A1,1 0 0,1 17,8A1,1 0 0,1 18,7M14,7A1,1 0 0,1 15,8A1,1 0 0,1 14,9A1,1 0 0,1 13,8A1,1 0 0,1 14,7M20,6H4V10H20V6M4,19H20V12H4V19M6,7A1,1 0 0,1 7,8A1,1 0 0,1 6,9A1,1 0 0,1 5,8A1,1 0 0,1 6,7M13,14H15L18,17H16L13,14Z", jt = "M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z", Bt = "M9,22H17V19.5C19.41,17.87 21,15.12 21,12V4A2,2 0 0,0 19,2H15C13.89,2 13,2.9 13,4V12H3C3,15.09 5,18 9,19.5V22M5.29,14H18.71C18.14,15.91 16.77,17.5 15,18.33V20H11V18.33C9,18 5.86,15.91 5.29,14M15,4H19V12H15V4M16,5V8H18V5H16Z", Dt = "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", It = "M21 20V2H3V20H1V23H23V20M19 4V11H17V4M5 4H7V11H5M5 20V13H7V20M9 20V4H15V20M17 20V13H19V20Z";
+var ft = "M19,7H11V14H3V5H1V20H3V17H21V20H23V11A4,4 0 0,0 19,7M7,13A3,3 0 0,0 10,10A3,3 0 0,0 7,7A3,3 0 0,0 4,10A3,3 0 0,0 7,13Z", ut = "M5,11L6.5,6.5H17.5L19,11M17.5,16A1.5,1.5 0 0,1 16,14.5A1.5,1.5 0 0,1 17.5,13A1.5,1.5 0 0,1 19,14.5A1.5,1.5 0 0,1 17.5,16M6.5,16A1.5,1.5 0 0,1 5,14.5A1.5,1.5 0 0,1 6.5,13A1.5,1.5 0 0,1 8,14.5A1.5,1.5 0 0,1 6.5,16M18.92,6C18.72,5.42 18.16,5 17.5,5H6.5C5.84,5 5.28,5.42 5.08,6L3,12V20A1,1 0 0,0 4,21H5A1,1 0 0,0 6,20V19H18V20A1,1 0 0,0 19,21H20A1,1 0 0,0 21,20V12L18.92,6Z", gt = "M18.92 2C18.72 1.42 18.16 1 17.5 1H6.5C5.84 1 5.29 1.42 5.08 2L3 8V16C3 16.55 3.45 17 4 17H5C5.55 17 6 16.55 6 16V15H18V16C18 16.55 18.45 17 19 17H20C20.55 17 21 16.55 21 16V8L18.92 2M6.5 12C5.67 12 5 11.33 5 10.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12M17.5 12C16.67 12 16 11.33 16 10.5S16.67 9 17.5 9 19 9.67 19 10.5 18.33 12 17.5 12M5 7L6.5 2.5H17.5L19 7H5M7 20H11V18L17 21H13V23L7 20Z", mt = "M18.33 7.78A1 1 0 0 0 16.66 8.89A2 2 0 1 1 13 10V7.82A3 3 0 1 0 11 7.82V10A2 2 0 1 1 7.34 8.89A1 1 0 1 0 5.67 7.78A4 4 0 0 0 11 13.46V20A2 2 0 0 0 9 22H15A2 2 0 0 0 13 20V13.46A4 4 0 0 0 18.33 7.78M12 4A1 1 0 1 1 11 5A1 1 0 0 1 12 4Z", vt = "M3 6H21C21.55 6 22 6.45 22 7C22 7.55 21.55 8 21 8V19H19V17H15V19H13V8H5V19H3V8C2.45 8 2 7.55 2 7C2 6.45 2.45 6 3 6M16 10.5V11H18V10.5C18 10.22 17.78 10 17.5 10H16.5C16.22 10 16 10.22 16 10.5M16 14.5V15H18V14.5C18 14.22 17.78 14 17.5 14H16.5C16.22 14 16 14.22 16 14.5Z", yt = "M8,3C6.89,3 6,3.89 6,5V21H18V5C18,3.89 17.11,3 16,3H8M8,5H16V19H8V5M13,11V13H15V11H13Z", bt = "M12,3C10.89,3 10,3.89 10,5H3V19H2V21H22V19H21V5C21,3.89 20.11,3 19,3H12M12,5H19V19H12V5M5,11H7V13H5V11Z", _t = "M3,13A9,9 0 0,0 12,22C12,17 7.97,13 3,13M12,5.5A2.5,2.5 0 0,1 14.5,8A2.5,2.5 0 0,1 12,10.5A2.5,2.5 0 0,1 9.5,8A2.5,2.5 0 0,1 12,5.5M5.6,10.25A2.5,2.5 0 0,0 8.1,12.75C8.63,12.75 9.12,12.58 9.5,12.31C9.5,12.37 9.5,12.43 9.5,12.5A2.5,2.5 0 0,0 12,15A2.5,2.5 0 0,0 14.5,12.5C14.5,12.43 14.5,12.37 14.5,12.31C14.88,12.58 15.37,12.75 15.9,12.75C17.28,12.75 18.4,11.63 18.4,10.25C18.4,9.25 17.81,8.4 16.97,8C17.81,7.6 18.4,6.74 18.4,5.75C18.4,4.37 17.28,3.25 15.9,3.25C15.37,3.25 14.88,3.41 14.5,3.69C14.5,3.63 14.5,3.56 14.5,3.5A2.5,2.5 0 0,0 12,1A2.5,2.5 0 0,0 9.5,3.5C9.5,3.56 9.5,3.63 9.5,3.69C9.12,3.41 8.63,3.25 8.1,3.25A2.5,2.5 0 0,0 5.6,5.75C5.6,6.74 6.19,7.6 7.03,8C6.19,8.4 5.6,9.25 5.6,10.25M12,22A9,9 0 0,0 21,13C16,13 12,17 12,22Z", Ht = "M19,20H17V11H7V20H5V9L12,5L19,9V20M8,12H16V14H8V12M8,15H16V17H8V15M16,18V20H8V18H16Z", Vt = "M19,20H17V11H7V20H5V9L12,5L19,9V20M8,12H16V14H8V12Z", xt = "M12 4A3.5 3.5 0 0 0 8.5 7.5H10.5A1.5 1.5 0 0 1 12 6A1.5 1.5 0 0 1 13.5 7.5A1.5 1.5 0 0 1 12 9C11.45 9 11 9.45 11 10V11.75L2.4 18.2A1 1 0 0 0 3 20H21A1 1 0 0 0 21.6 18.2L13 11.75V10.85A3.5 3.5 0 0 0 15.5 7.5A3.5 3.5 0 0 0 12 4M12 13.5L18 18H6Z", wt = "M11,18H13V16H11V18M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20C7.59,20 4,16.41 4,12C4,7.59 7.59,4 12,4C16.41,4 20,7.59 20,12C20,16.41 16.41,20 12,20M12,6A4,4 0 0,0 8,10H10A2,2 0 0,1 12,8A2,2 0 0,1 14,10C14,12 11,11.75 11,15H13C13,12.75 16,12.5 16,10A4,4 0 0,0 12,6Z", Mt = "M12,3L2,12H5V20H19V12H22L12,3M10,8H14V18H12V10H10V8Z", At = "M12,2A7,7 0 0,0 5,9C5,11.38 6.19,13.47 8,14.74V17A1,1 0 0,0 9,18H15A1,1 0 0,0 16,17V14.74C17.81,13.47 19,11.38 19,9A7,7 0 0,0 12,2M9,21A1,1 0 0,0 10,22H14A1,1 0 0,0 15,21V20H9V21Z", Ct = "M11 15H6L13 1V9H18L11 23V15Z", $t = "M12,17A2,2 0 0,0 14,15C14,13.89 13.1,13 12,13A2,2 0 0,0 10,15A2,2 0 0,0 12,17M18,8A2,2 0 0,1 20,10V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V10C4,8.89 4.9,8 6,8H7V6A5,5 0 0,1 12,1A5,5 0 0,1 17,6V8H18M12,3A3,3 0 0,0 9,6V8H15V6A3,3 0 0,0 12,3Z", kt = "M18 1C15.24 1 13 3.24 13 6V8H4C2.9 8 2 8.89 2 10V20C2 21.11 2.9 22 4 22H16C17.11 22 18 21.11 18 20V10C18 8.9 17.11 8 16 8H15V6C15 4.34 16.34 3 18 3C19.66 3 21 4.34 21 6V8H23V6C23 3.24 20.76 1 18 1M10 13C11.1 13 12 13.89 12 15C12 16.11 11.11 17 10 17C8.9 17 8 16.11 8 15C8 13.9 8.9 13 10 13Z", Lt = "M10,0.2C9,0.2 8.2,1 8.2,2C8.2,3 9,3.8 10,3.8C11,3.8 11.8,3 11.8,2C11.8,1 11,0.2 10,0.2M15.67,1A7.33,7.33 0 0,0 23,8.33V7A6,6 0 0,1 17,1H15.67M18.33,1C18.33,3.58 20.42,5.67 23,5.67V4.33C21.16,4.33 19.67,2.84 19.67,1H18.33M21,1A2,2 0 0,0 23,3V1H21M7.92,4.03C7.75,4.03 7.58,4.06 7.42,4.11L2,5.8V11H3.8V7.33L5.91,6.67L2,22H3.8L6.67,13.89L9,17V22H10.8V15.59L8.31,11.05L9.04,8.18L10.12,10H15V8.2H11.38L9.38,4.87C9.08,4.37 8.54,4.03 7.92,4.03Z", St = "M11,13H13V16H16V11H18L12,6L6,11H8V16H11V13M12,1L21,5V11C21,16.55 17.16,21.74 12,23C6.84,21.74 3,16.55 3,11V5L12,1Z", Tt = "M21,14V15C21,16.91 19.93,18.57 18.35,19.41L19,22H17L16.5,20C16.33,20 16.17,20 16,20H8C7.83,20 7.67,20 7.5,20L7,22H5L5.65,19.41C4.07,18.57 3,16.91 3,15V14H2V12H20V5A1,1 0 0,0 19,4C18.5,4 18.12,4.34 18,4.79C18.63,5.33 19,6.13 19,7H13A3,3 0 0,1 16,4C16.06,4 16.11,4 16.17,4C16.58,2.84 17.69,2 19,2A3,3 0 0,1 22,5V14H21V14M19,14H5V15A3,3 0 0,0 8,18H16A3,3 0 0,0 19,15V14Z", Et = "M11,9H9V2H7V9H5V2H3V9C3,11.12 4.66,12.84 6.75,12.97V22H9.25V12.97C11.34,12.84 13,11.12 13,9V2H11V9M16,6V14H18.5V22H21V2C18.24,2 16,4.24 16,6Z", Rt = "M12.5 7C12.5 5.89 13.39 5 14.5 5H18C19.1 5 20 5.9 20 7V9.16C18.84 9.57 18 10.67 18 11.97V14H12.5V7M6 11.96V14H11.5V7C11.5 5.89 10.61 5 9.5 5H6C4.9 5 4 5.9 4 7V9.15C5.16 9.56 6 10.67 6 11.96M20.66 10.03C19.68 10.19 19 11.12 19 12.12V15H5V12C5 10.9 4.11 10 3 10S1 10.9 1 12V17C1 18.1 1.9 19 3 19V21H5V19H19V21H21V19C22.1 19 23 18.1 23 17V12C23 10.79 21.91 9.82 20.66 10.03Z", Zt = "M15,5V9H11V13H7V17H3V20H10V16H14V12H18V8H22V5H15Z", zt = "M6,14H8L11,17H9L6,14M4,4H5V3A1,1 0 0,1 6,2H10A1,1 0 0,1 11,3V4H13V3A1,1 0 0,1 14,2H18A1,1 0 0,1 19,3V4H20A2,2 0 0,1 22,6V19A2,2 0 0,1 20,21V22H17V21H7V22H4V21A2,2 0 0,1 2,19V6A2,2 0 0,1 4,4M18,7A1,1 0 0,1 19,8A1,1 0 0,1 18,9A1,1 0 0,1 17,8A1,1 0 0,1 18,7M14,7A1,1 0 0,1 15,8A1,1 0 0,1 14,9A1,1 0 0,1 13,8A1,1 0 0,1 14,7M20,6H4V10H20V6M4,19H20V12H4V19M6,7A1,1 0 0,1 7,8A1,1 0 0,1 6,9A1,1 0 0,1 5,8A1,1 0 0,1 6,7M13,14H15L18,17H16L13,14Z", jt = "M15 13V5A3 3 0 0 0 9 5V13A5 5 0 1 0 15 13M12 4A1 1 0 0 1 13 5V8H11V5A1 1 0 0 1 12 4Z", Bt = "M9,22H17V19.5C19.41,17.87 21,15.12 21,12V4A2,2 0 0,0 19,2H15C13.89,2 13,2.9 13,4V12H3C3,15.09 5,18 9,19.5V22M5.29,14H18.71C18.14,15.91 16.77,17.5 15,18.33V20H11V18.33C9,18 5.86,15.91 5.29,14M15,4H19V12H15V4M16,5V8H18V5H16Z", Dt = "M14.83,11.17C16.39,12.73 16.39,15.27 14.83,16.83C13.27,18.39 10.73,18.39 9.17,16.83L14.83,11.17M6,2H18A2,2 0 0,1 20,4V20A2,2 0 0,1 18,22H6A2,2 0 0,1 4,20V4A2,2 0 0,1 6,2M7,4A1,1 0 0,0 6,5A1,1 0 0,0 7,6A1,1 0 0,0 8,5A1,1 0 0,0 7,4M10,4A1,1 0 0,0 9,5A1,1 0 0,0 10,6A1,1 0 0,0 11,5A1,1 0 0,0 10,4M12,8A6,6 0 0,0 6,14A6,6 0 0,0 12,20A6,6 0 0,0 18,14A6,6 0 0,0 12,8Z", It = "M21 20V2H3V20H1V23H23V20M19 4V11H17V4M5 4H7V11H5M5 20V13H7V20M9 20V4H15V20M17 20V13H19V20Z";
 const rt = {
   "mdi:bed": ft,
   "mdi:car": ut,
@@ -143,8 +143,8 @@ const rt = {
   "mdi:flower": _t,
   "mdi:garage": Ht,
   "mdi:garage-open": Vt,
-  "mdi:hanger": wt,
-  "mdi:help-circle-outline": xt,
+  "mdi:hanger": xt,
+  "mdi:help-circle-outline": wt,
   "mdi:home-floor-1": Mt,
   "mdi:lightbulb": At,
   "mdi:lightning-bolt": Ct,
@@ -266,7 +266,7 @@ function Yt(s, n) {
   }
   return { present: !0, charging: a };
 }
-function Wt(s, n = [62, 77]) {
+function Xt(s, n = [62, 77]) {
   const [t, e] = n, r = Math.max(1, e - t), a = Math.max(0, Math.min(1, (s - t) / r)), l = [
     [0, [70, 130, 255]],
     [0.33, [90, 190, 230]],
@@ -287,7 +287,7 @@ function Wt(s, n = [62, 77]) {
   }
   return l[l.length - 1][1];
 }
-function Xt(s) {
+function Wt(s) {
   const n = /* @__PURE__ */ new Set();
   for (const t of s.rooms) {
     for (const e of t.lights ?? []) n.add(e);
@@ -316,38 +316,38 @@ function K(s, n, t, e, r) {
 }
 function Ut(s) {
   const { config: n, states: t, layer: e, projector: r, walls: a, darkMode: l, uid: i } = s, d = { ...D, ...n.view }, p = d.wall_height, g = d.lower_offset, h = n.temp_range ?? [62, 77], c = r.screen;
-  let M = `<pattern id="hatch-${i}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--fp-nodata)" stroke-width="1.6" opacity="0.55"/></pattern>`, u = "", L = "", w = "";
+  let M = `<pattern id="hatch-${i}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="transparent"/><line x1="0" y1="0" x2="0" y2="6" stroke="var(--fp-nodata)" stroke-width="1.6" opacity="0.55"/></pattern>`, u = "", L = "", x = "";
   const H = [...n.rooms].sort((o, V) => (o.level ?? 0) - (V.level ?? 0));
   for (const o of H) {
-    const V = (o.level ?? 0) * g, y = o.polygon.map((R) => c(R[0], R[1], V)), x = o.outdoor ? "var(--fp-floor-out)" : o.utility ? "var(--fp-floor-util)" : o.level ? "var(--fp-floor-lower)" : "var(--fp-floor)", b = Ot(o, t), m = qt(o, t), A = Nt(o, t), S = dt(o.polygon), C = c(S[0], S[1], V);
+    const V = (o.level ?? 0) * g, y = o.polygon.map((R) => c(R[0], R[1], V)), w = o.outdoor ? "var(--fp-floor-out)" : o.utility ? "var(--fp-floor-util)" : o.level ? "var(--fp-floor-lower)" : "var(--fp-floor)", b = Ot(o, t), m = qt(o, t), A = Nt(o, t), S = dt(o.polygon), C = c(S[0], S[1], V);
     let _ = "";
     if (o.stairs && o.polygon.length === 4) {
-      const R = o.polygon.map((I) => I[1]), B = o.polygon.map((I) => I[0]), P = Math.min(...R), N = Math.max(...R), q = Math.min(...B), G = Math.max(...B), X = [
+      const R = o.polygon.map((I) => I[1]), B = o.polygon.map((I) => I[0]), P = Math.min(...R), N = Math.max(...R), q = Math.min(...B), G = Math.max(...B), W = [
         c(q, P, V),
         c(G, P, V),
         c(G, N, V - g),
         c(q, N, V - g)
       ];
-      _ += `<polygon class="floor" points="${z(X)}" fill="${x}" stroke="var(--fp-line)" stroke-width="1"/>`;
+      _ += `<polygon class="floor" points="${z(W)}" fill="${w}" stroke="var(--fp-line)" stroke-width="1"/>`;
       const U = 9;
       for (let I = 0; I <= U; I++) {
         const et = P + (N - P) * I / U, ot = V - g * I / U, nt = c(q, et, ot), it = c(G, et, ot);
         _ += `<line x1="${f(nt[0])}" y1="${f(nt[1])}" x2="${f(it[0])}" y2="${f(it[1])}" stroke="var(--fp-wall-dark)" stroke-width="1.2"/>`;
       }
     } else
-      _ += `<polygon class="floor" points="${z(y)}" fill="${x}" stroke="var(--fp-line)" stroke-width="1"/>`;
+      _ += `<polygon class="floor" points="${z(y)}" fill="${w}" stroke="var(--fp-line)" stroke-width="1"/>`;
     if (e === "lights" && b.on) {
       const R = b.rgb ? b.rgb.join(",") : "255,196,100", B = `g-${i}-${F(o.id)}`;
       M += `<radialGradient id="${B}" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="rgb(${R})" stop-opacity="${(0.35 + 0.6 * b.level).toFixed(2)}"/><stop offset="1" stop-color="rgb(${R})" stop-opacity="${(0.12 + 0.28 * b.level).toFixed(2)}"/></radialGradient>`, _ += `<polygon points="${z(y)}" fill="url(#${B})"/>`;
     }
     if (e === "temp")
       if (A.kind === "ok") {
-        const R = Wt(A.value, h).join(",");
+        const R = Xt(A.value, h).join(",");
         _ += `<polygon points="${z(y)}" fill="rgb(${R})" fill-opacity="${l ? "0.45" : "0.38"}"/>`;
       } else A.kind === "nodata" && (_ += `<polygon points="${z(y)}" fill="url(#hatch-${i})"/>`);
     if (e === "security" && (_ += `<polygon points="${z(y)}" fill="var(--fp-card)" fill-opacity="0.35"/>`), e !== "temp")
       if (m === "occupied") {
-        const R = o.polygon.map((X) => X[0]), B = Math.max(...R) - Math.min(...R), P = Math.min(26, Math.max(10, B * r.scale * 0.32)), N = P * Math.cos(r.tiltRad) + 3, q = `o-${i}-${F(o.id)}`;
+        const R = o.polygon.map((W) => W[0]), B = Math.max(...R) - Math.min(...R), P = Math.min(26, Math.max(10, B * r.scale * 0.32)), N = P * Math.cos(r.tiltRad) + 3, q = `o-${i}-${F(o.id)}`;
         M += `<radialGradient id="${q}"><stop offset="0" stop-color="var(--fp-accent)" stop-opacity="0.55"/><stop offset="1" stop-color="var(--fp-accent)" stop-opacity="0"/></radialGradient>`;
         const G = o.small ? C[1] : C[1] + 12;
         _ += `<ellipse class="pulse" cx="${f(C[0])}" cy="${f(G)}" rx="${f(P)}" ry="${f(N)}" fill="url(#${q})"/>`;
@@ -360,15 +360,15 @@ function Ut(s) {
       if (o.small || o.stairs)
         if (o.icon) {
           const B = v[1] - (e === "temp" && A.kind !== "none" ? 6 : 0);
-          w += K(o.icon, v[0], B, 18, R ? "#d98c00" : "var(--fp-muted)");
-        } else o.label && (w += `<text class="lbl sm" x="${f(v[0])}" y="${f(v[1] + 4)}" text-anchor="middle">${F(o.label)}</text>`);
+          x += K(o.icon, v[0], B, 18, R ? "#d98c00" : "var(--fp-muted)");
+        } else o.label && (x += `<text class="lbl sm" x="${f(v[0])}" y="${f(v[1] + 4)}" text-anchor="middle">${F(o.label)}</text>`);
       else
-        w += `<text class="lbl" x="${f(v[0])}" y="${f(v[1] - 2)}" text-anchor="middle">${F(o.label ?? o.name)}</text>`;
+        x += `<text class="lbl" x="${f(v[0])}" y="${f(v[1] - 2)}" text-anchor="middle">${F(o.label ?? o.name)}</text>`;
       if (e === "temp" && A.kind !== "none") {
         const B = A.kind === "ok" ? `${Math.round(A.value)}°` : "no data";
-        w += `<text class="lbl temp" x="${f(v[0])}" y="${f(v[1] + (o.small ? 16 : 12))}" text-anchor="middle">${B}</text>`;
-      } else e === "lights" && !o.small && b.on && b.count > 0 && (w += `<text class="lbl temp" x="${f(v[0])}" y="${f(v[1] + 11)}" text-anchor="middle">${Math.round(b.level * 100)}%</text>`);
-      m === "nodata" && e !== "temp" && (w += K(
+        x += `<text class="lbl temp" x="${f(v[0])}" y="${f(v[1] + (o.small ? 16 : 12))}" text-anchor="middle">${B}</text>`;
+      } else e === "lights" && !o.small && b.on && b.count > 0 && (x += `<text class="lbl temp" x="${f(v[0])}" y="${f(v[1] + 11)}" text-anchor="middle">${Math.round(b.level * 100)}%</text>`);
+      m === "nodata" && e !== "temp" && (x += K(
         "mdi:help-circle-outline",
         v[0] + (o.small ? 13 : 30),
         v[1] - (o.small ? 10 : 6),
@@ -381,16 +381,16 @@ function Ut(s) {
   for (const o of n.vehicles ?? []) {
     const V = Yt(o, t);
     if (!V.present) continue;
-    const y = (o.level ?? -1) * g, x = o.width ?? 64, b = o.length ?? 150, [m, A] = o.at, S = [
-      c(m - x / 2, A - b / 2, y + 2),
-      c(m + x / 2, A - b / 2, y + 2),
-      c(m + x / 2, A + b / 2, y + 2),
-      c(m - x / 2, A + b / 2, y + 2)
+    const y = (o.level ?? -1) * g, w = o.width ?? 64, b = o.length ?? 150, [m, A] = o.at, S = [
+      c(m - w / 2, A - b / 2, y + 2),
+      c(m + w / 2, A - b / 2, y + 2),
+      c(m + w / 2, A + b / 2, y + 2),
+      c(m - w / 2, A + b / 2, y + 2)
     ], C = [
-      c(m - x / 2 + 8, A - b / 2 + 38, y + 2),
-      c(m + x / 2 - 8, A - b / 2 + 38, y + 2),
-      c(m + x / 2 - 6, A - b / 2 + 62, y + 2),
-      c(m - x / 2 + 6, A - b / 2 + 62, y + 2)
+      c(m - w / 2 + 8, A - b / 2 + 38, y + 2),
+      c(m + w / 2 - 8, A - b / 2 + 38, y + 2),
+      c(m + w / 2 - 6, A - b / 2 + 62, y + 2),
+      c(m - w / 2 + 6, A - b / 2 + 62, y + 2)
     ], _ = c(m, A + 20, y);
     T += `<g class="labels" aria-hidden="true"><polygon points="${z(S)}" fill="${l ? "#59606d" : "#8d95a3"}" stroke="var(--fp-cap)" stroke-width="1" stroke-linejoin="round"/><polygon points="${z(C)}" fill="${l ? "#2a3039" : "#c7d2e2"}"/><text class="lbl sm" x="${f(_[0])}" y="${f(_[1])}" text-anchor="middle" style="fill:#fff;stroke:none">${F(o.name)}</text>` + (V.charging ? K("mdi:lightning-bolt", _[0], _[1] + 12, 14, "#ffd43b") : "") + "</g>";
   }
@@ -404,21 +404,21 @@ function Ut(s) {
       });
       continue;
     }
-    const V = o.kind === "low" ? p * 0.4 : o.kind === "rail" ? p * 0.35 : p, y = o.zhiBase + V, x = [
+    const V = o.kind === "low" ? p * 0.4 : o.kind === "rail" ? p * 0.35 : p, y = o.zhiBase + V, w = [
       c(o.a[0], o.a[1], o.zlo),
       c(o.b[0], o.b[1], o.zlo),
       c(o.b[0], o.b[1], y),
       c(o.a[0], o.a[1], y)
-    ], b = o.b[0] - o.a[0], m = o.b[1] - o.a[1], A = Math.hypot(b, m) || 1, C = Math.abs((-m * Z[0] + b * Z[1]) / A) > 0.6 ? "var(--fp-wall)" : "var(--fp-wall-dark)", _ = (x[0][2] + x[1][2] + x[2][2] + x[3][2]) / 4;
+    ], b = o.b[0] - o.a[0], m = o.b[1] - o.a[1], A = Math.hypot(b, m) || 1, C = Math.abs((-m * Z[0] + b * Z[1]) / A) > 0.6 ? "var(--fp-wall)" : "var(--fp-wall-dark)", _ = (w[0][2] + w[1][2] + w[2][2] + w[3][2]) / 4;
     E.push({
       depth: _,
-      svg: `<g class="wall"><polygon points="${z(x)}" fill="${C}" fill-opacity="${o.kind === "rail" ? "0.55" : "0.82"}"/><line x1="${f(x[3][0])}" y1="${f(x[3][1])}" x2="${f(x[2][0])}" y2="${f(x[2][1])}" stroke="var(--fp-cap)" stroke-width="${o.kind === "rail" ? "1.2" : "2"}" stroke-linecap="round"/></g>`
+      svg: `<g class="wall"><polygon points="${z(w)}" fill="${C}" fill-opacity="${o.kind === "rail" ? "0.55" : "0.82"}"/><line x1="${f(w[3][0])}" y1="${f(w[3][1])}" x2="${f(w[2][0])}" y2="${f(w[2][1])}" stroke="var(--fp-cap)" stroke-width="${o.kind === "rail" ? "1.2" : "2"}" stroke-linecap="round"/></g>`
     });
   }
   for (const o of n.openings ?? []) {
-    const V = (o.level ?? 0) * g, y = Gt(o, t), x = o.kind === "window" ? V + p * 0.35 : V, b = o.kind === "window" ? V + p * 0.85 : V + p * (o.kind === "garage" ? 0.8 : 0.9), m = [
-      c(o.segment[0][0], o.segment[0][1], x),
-      c(o.segment[1][0], o.segment[1][1], x),
+    const V = (o.level ?? 0) * g, y = Gt(o, t), w = o.kind === "window" ? V + p * 0.35 : V, b = o.kind === "window" ? V + p * 0.85 : V + p * (o.kind === "garage" ? 0.8 : 0.9), m = [
+      c(o.segment[0][0], o.segment[0][1], w),
+      c(o.segment[1][0], o.segment[1][1], w),
       c(o.segment[1][0], o.segment[1][1], b),
       c(o.segment[0][0], o.segment[0][1], b)
     ], A = (m[0][2] + m[2][2]) / 2 + 0.5, S = e === "security" || y === "open", C = y === "open" ? "var(--fp-warn)" : y === "nodata" ? "var(--fp-nodata)" : "var(--fp-ok)", _ = y === "open" ? "0.9" : S ? "0.7" : "0.35";
@@ -429,7 +429,7 @@ function Ut(s) {
     }
     E.push({ depth: A, svg: `<g class="wall" aria-hidden="true">${k}</g>` });
   }
-  return E.sort((o, V) => o.depth - V.depth), `<svg class="plan" viewBox="0 0 ${f(r.width)} ${f(r.height)}" role="group" aria-label="Floor plan, ${e} layer"><defs>${M}</defs>` + u + T + L + E.map((o) => o.svg).join("") + `<g class="labels">${w}</g></svg>`;
+  return E.sort((o, V) => o.depth - V.depth), `<svg class="plan" viewBox="0 0 ${f(r.width)} ${f(r.height)}" role="group" aria-label="Floor plan, ${e} layer"><defs>${M}</defs>` + u + T + L + E.map((o) => o.svg).join("") + `<g class="labels">${x}</g></svg>`;
 }
 let Kt = 0;
 function J(s) {
@@ -526,7 +526,7 @@ class Qt extends HTMLElement {
       t.segment_overrides ?? [],
       t.doorways ?? [],
       t.openings ?? []
-    ), this._projector = ht(t.rooms, e), this._entities = Xt(t), this._layer = t.default_layer ?? "lights", this._lastSig = "", this._shellBuilt = !1, this._render();
+    ), this._projector = ht(t.rooms, e), this._entities = Wt(t), this._layer = t.default_layer ?? "lights", this._lastSig = "", this._shellBuilt = !1, this._render();
   }
   set hass(t) {
     if (this._hass = t, !this._config) return;
@@ -537,7 +537,7 @@ class Qt extends HTMLElement {
     return 6;
   }
   getGridOptions() {
-    return { rows: 6, columns: 12, min_rows: 4, min_columns: 6 };
+    return { columns: 12, min_columns: 6 };
   }
   disconnectedCallback() {
     this._tapHold.cancel(), this._toastTimer !== null && (clearTimeout(this._toastTimer), this._toastTimer = null);
@@ -837,10 +837,6 @@ class Qt extends HTMLElement {
     }
   }
   _navigate(t) {
-    if (t.startsWith("#")) {
-      window.history.pushState(null, "", t), window.dispatchEvent(new Event("location-changed")), window.dispatchEvent(new HashChangeEvent("hashchange"));
-      return;
-    }
     window.history.pushState(null, "", t), window.dispatchEvent(new Event("location-changed"));
   }
   _showToast(t) {
@@ -900,7 +896,7 @@ class te extends HTMLElement {
         </div>
         <div class="row">
           <label for="rot">Rotation</label>
-          <input id="rot" type="range" min="-45" max="45" step="1" value="${t.rotation}" />
+          <input id="rot" type="range" min="-180" max="180" step="1" value="${t.rotation}" />
           <output id="rot-out">${t.rotation}°</output>
         </div>
         <div class="row">

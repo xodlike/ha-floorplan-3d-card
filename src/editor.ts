@@ -62,7 +62,7 @@ export class Floorplan3DCardEditor extends HTMLElement {
         </div>
         <div class="row">
           <label for="rot">Rotation</label>
-          <input id="rot" type="range" min="-45" max="45" step="1" value="${view.rotation}" />
+          <input id="rot" type="range" min="-180" max="180" step="1" value="${view.rotation}" />
           <output id="rot-out">${view.rotation}°</output>
         </div>
         <div class="row">

@@ -155,8 +155,8 @@ export class Floorplan3DCard extends HTMLElement {
     return 6;
   }
 
-  getGridOptions(): { rows: number; columns: number; min_rows: number; min_columns: number } {
-    return { rows: 6, columns: 12, min_rows: 4, min_columns: 6 };
+  getGridOptions(): { columns: number; min_columns: number } {
+    return { columns: 12, min_columns: 6 };
   }
 
   disconnectedCallback(): void {
@@ -507,12 +507,6 @@ export class Floorplan3DCard extends HTMLElement {
   }
 
   private _navigate(path: string): void {
-    if (path.startsWith("#")) {
-      window.history.pushState(null, "", path);
-      window.dispatchEvent(new Event("location-changed"));
-      window.dispatchEvent(new HashChangeEvent("hashchange"));
-      return;
-    }
     window.history.pushState(null, "", path);
     window.dispatchEvent(new Event("location-changed"));
   }
