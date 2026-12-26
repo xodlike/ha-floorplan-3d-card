@@ -2,6 +2,8 @@
 
 A lightweight, phone-first, raised-wall SVG floor plan card for Home Assistant.
 
+![Floorplan 3D Card preview](docs/preview.png)
+
 ## Features
 
 - **Configurable angled 3D view:** Tune `rotation`, `tilt`, `wall_height`, and `lower_offset` in YAML or the visual card editor.

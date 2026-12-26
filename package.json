@@ -1,6 +1,6 @@
 {
   "name": "ha-floorplan-3d-card",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Raised-wall 3D-style SVG floor plan card for Home Assistant",
   "type": "module",
   "private": true,
