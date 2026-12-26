@@ -31,8 +31,7 @@ export interface VehicleState {
   charging: boolean;
 }
 
-export function resolveRoomLight(room: RoomConfig, states: StatesMap): RoomLightState {
-  const entities = room.lights ?? [];
+export function resolveLightEntities(entities: string[], states: StatesMap): RoomLightState {
   let onCount = 0;
   let bestBrightness = -1;
   let bestEntity: HassEntity | undefined;
@@ -72,6 +71,14 @@ export function resolveRoomLight(room: RoomConfig, states: StatesMap): RoomLight
     level: Math.max(0.12, Math.min(1, bestBrightness / 255)),
     rgb,
   };
+}
+
+export function resolveRoomLight(room: RoomConfig, states: StatesMap): RoomLightState {
+  const all = new Set<string>(room.lights ?? []);
+  for (const z of room.light_zones ?? []) {
+    for (const id of z.lights) all.add(id);
+  }
+  return resolveLightEntities([...all], states);
 }
 
 /**
@@ -166,6 +173,9 @@ export function collectReferencedEntities(config: Floorplan3DConfig): string[] {
   const ids = new Set<string>();
   for (const r of config.rooms) {
     for (const id of r.lights ?? []) ids.add(id);
+    for (const z of r.light_zones ?? []) {
+      for (const id of z.lights) ids.add(id);
+    }
     for (const id of r.occupancy ?? []) ids.add(id);
     if (r.temperature) ids.add(r.temperature);
   }

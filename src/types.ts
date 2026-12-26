@@ -24,12 +24,20 @@ export interface ActionConfig {
   target?: Record<string, unknown>;
 }
 
+export interface LightZoneConfig {
+  id: string;
+  at: Point2D;
+  radius?: number;
+  lights: string[];
+}
+
 export interface RoomConfig {
   id: string;
   name: string;
   polygon: Point2D[];
   level?: number;
   lights?: string[];
+  light_zones?: LightZoneConfig[];
   occupancy?: string[];
   temperature?: string;
   icon?: string;

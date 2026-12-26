@@ -55,6 +55,33 @@ describe("state mapping", () => {
     expect(res.rgb).toBeNull();
   });
 
+  it("includes lights from light_zones when resolving room light state", () => {
+    const greatRoom: RoomConfig = {
+      id: "great",
+      name: "Great Room",
+      polygon: [
+        [0, 0],
+        [20, 0],
+        [20, 20],
+        [0, 20],
+      ],
+      light_zones: [
+        { id: "chandelier", at: [5, 5], radius: 100, lights: ["light.chandelier"] },
+        { id: "main", at: [15, 15], radius: 120, lights: ["light.main"] },
+      ],
+    };
+    const res = resolveRoomLight(greatRoom, {
+      "light.chandelier": {
+        entity_id: "light.chandelier",
+        state: "on",
+        attributes: { brightness: 204, color_mode: "brightness" },
+      },
+    });
+    expect(res.on).toBe(true);
+    expect(res.count).toBe(1);
+    expect(res.level).toBeCloseTo(0.8, 2);
+  });
+
   it("never maps unknown or unavailable occupancy sensors to clear", () => {
     expect(
       resolveRoomOccupancy(BASE_ROOM, {

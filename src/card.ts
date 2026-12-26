@@ -452,7 +452,8 @@ export class Floorplan3DCard extends HTMLElement {
 
   private _toggleRoomLights(room: RoomConfig): void {
     if (!this._hass) return;
-    const entities = filterLightToggleEntities(room.lights);
+    const raw = [...(room.lights ?? []), ...(room.light_zones ?? []).flatMap((z) => z.lights)];
+    const entities = filterLightToggleEntities([...new Set(raw)]);
     if (entities.length === 0) {
       this._showToast(`${room.name}: no lights`);
       return;

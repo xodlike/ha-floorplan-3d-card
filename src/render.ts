@@ -6,6 +6,7 @@ import {
 } from "./geometry";
 import { resolveIconPath } from "./icons";
 import {
+  resolveLightEntities,
   resolveOpeningState,
   resolveRoomLight,
   resolveRoomOccupancy,
@@ -390,15 +391,40 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
       g += `<polygon class="floor" points="${ptsStr(pts)}" fill="${baseFill}" stroke="none"/>`;
     }
 
-    if (layer === "lights" && light.on) {
-      const rgb = light.rgb ? light.rgb.join(",") : "255,196,100";
-      const gradId = `g-${uid}-${esc(r.id)}`;
-      defs +=
-        `<radialGradient id="${gradId}" cx="50%" cy="50%" r="70%">` +
-        `<stop offset="0" stop-color="rgb(${rgb})" stop-opacity="${(0.35 + 0.6 * light.level).toFixed(2)}"/>` +
-        `<stop offset="1" stop-color="rgb(${rgb})" stop-opacity="${(0.12 + 0.28 * light.level).toFixed(2)}"/>` +
-        `</radialGradient>`;
-      g += `<polygon points="${ptsStr(pts)}" fill="url(#${gradId})"/>`;
+    if (layer === "lights") {
+      if (r.light_zones && r.light_zones.length > 0) {
+        const clipId = `clip-${uid}-${esc(r.id)}`;
+        let zoneSvg = "";
+        for (const z of r.light_zones) {
+          const zl = resolveLightEntities(z.lights, states);
+          if (!zl.on) continue;
+          const rgb = zl.rgb ? zl.rgb.join(",") : "255,196,100";
+          const zp = S(z.at[0], z.at[1], zb);
+          const rx = (z.radius ?? 150) * projector.scale;
+          const ry = rx * Math.cos(projector.tiltRad);
+          const gradId = `gz-${uid}-${esc(r.id)}-${esc(z.id)}`;
+          defs +=
+            `<radialGradient id="${gradId}" cx="50%" cy="50%" r="50%">` +
+            `<stop offset="0" stop-color="rgb(${rgb})" stop-opacity="${(0.36 + 0.56 * zl.level).toFixed(2)}"/>` +
+            `<stop offset="0.65" stop-color="rgb(${rgb})" stop-opacity="${(0.14 + 0.24 * zl.level).toFixed(2)}"/>` +
+            `<stop offset="1" stop-color="rgb(${rgb})" stop-opacity="0"/>` +
+            `</radialGradient>`;
+          zoneSvg += `<ellipse cx="${fmt(zp[0])}" cy="${fmt(zp[1])}" rx="${fmt(rx)}" ry="${fmt(ry)}" fill="url(#${gradId})"/>`;
+        }
+        if (zoneSvg) {
+          defs += `<clipPath id="${clipId}"><polygon points="${ptsStr(pts)}"/></clipPath>`;
+          g += `<g clip-path="url(#${clipId})">${zoneSvg}</g>`;
+        }
+      } else if (light.on) {
+        const rgb = light.rgb ? light.rgb.join(",") : "255,196,100";
+        const gradId = `g-${uid}-${esc(r.id)}`;
+        defs +=
+          `<radialGradient id="${gradId}" cx="50%" cy="50%" r="70%">` +
+          `<stop offset="0" stop-color="rgb(${rgb})" stop-opacity="${(0.35 + 0.6 * light.level).toFixed(2)}"/>` +
+          `<stop offset="1" stop-color="rgb(${rgb})" stop-opacity="${(0.12 + 0.28 * light.level).toFixed(2)}"/>` +
+          `</radialGradient>`;
+        g += `<polygon points="${ptsStr(pts)}" fill="url(#${gradId})"/>`;
+      }
     }
 
     if (layer === "temp") {
