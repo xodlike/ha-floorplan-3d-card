@@ -1,0 +1,22 @@
+{
+  "name": "ha-floorplan-3d-card",
+  "version": "0.1.0",
+  "description": "Raised-wall 3D-style SVG floor plan card for Home Assistant",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "vite build --watch",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@mdi/js": "^7.4.47"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.9"
+  }
+}
