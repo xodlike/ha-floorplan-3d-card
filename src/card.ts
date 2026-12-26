@@ -133,6 +133,7 @@ export class Floorplan3DCard extends HTMLElement {
       config.segment_overrides ?? [],
       config.doorways ?? [],
       config.openings ?? [],
+      config.doors ?? [],
     );
     this._projector = createProjector(config.rooms, view);
     this._entities = collectReferencedEntities(config);

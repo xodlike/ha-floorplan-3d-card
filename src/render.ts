@@ -14,7 +14,15 @@ import {
   tempToRgb,
   type StatesMap,
 } from "./state";
-import type { Floorplan3DConfig, LayerName, Point3D } from "./types";
+import type {
+  DoorConfig,
+  Floorplan3DConfig,
+  LayerName,
+  Point2D,
+  Point3D,
+  VehicleConfig,
+  WindowConfig,
+} from "./types";
 
 function fmt(n: number): string {
   return n.toFixed(1);
@@ -32,6 +40,10 @@ function esc(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function lerp2(a: Point2D, b: Point2D, t: number): Point2D {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+}
+
 function renderIcon(
   iconName: string | undefined,
   x: number,
@@ -43,6 +55,242 @@ function renderIcon(
   if (!path) return "";
   const scale = size / 24;
   return `<path fill="${fill}" transform="translate(${fmt(x - size / 2)},${fmt(y - size / 2)}) scale(${scale.toFixed(4)})" d="${path}"/>`;
+}
+
+function shadeHex(hex: string, factor: number): string {
+  const clean = hex.replace("#", "");
+  if (clean.length !== 6) return hex;
+  const r = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(0, 2), 16) * factor)));
+  const g = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(2, 4), 16) * factor)));
+  const b = Math.min(255, Math.max(0, Math.round(parseInt(clean.slice(4, 6), 16) * factor)));
+  return `rgb(${r},${g},${b})`;
+}
+
+function renderDoorDrawable(
+  door: DoorConfig,
+  S: Projector["screen"],
+  wallHeight: number,
+  lowerOffset: number,
+  darkMode: boolean,
+): { depth: number; svg: string } {
+  const zb = (door.level ?? 0) * lowerOffset;
+  const h = wallHeight * 0.92;
+  const [a, b] = door.segment;
+  const isDouble = door.style === "double";
+  const fill = door.color ?? (darkMode ? "#d8dde6" : "#f6f7f9");
+  const trim = darkMode ? "#9aa3b2" : "#cfd5df";
+  const panelStroke = darkMode ? "rgba(60,68,82,0.45)" : "rgba(120,130,148,0.45)";
+  const knobColor = darkMode ? "#3b4250" : "#5a4d3c";
+
+  const quad = (t0: number, t1: number, z0: number, z1: number): Point3D[] => {
+    const p0 = lerp2(a, b, t0);
+    const p1 = lerp2(a, b, t1);
+    return [S(p0[0], p0[1], zb + z0), S(p1[0], p1[1], zb + z0), S(p1[0], p1[1], zb + z1), S(p0[0], p0[1], zb + z1)];
+  };
+
+  const outer = quad(0, 1, 0, h);
+  const depth = (outer[0][2] + outer[1][2] + outer[2][2] + outer[3][2]) / 4 + 0.15;
+
+  let svg = `<polygon points="${ptsStr(outer)}" fill="${fill}" stroke="${trim}" stroke-width="1.2" stroke-linejoin="round"/>`;
+  // Top jamb line
+  svg += `<line x1="${fmt(outer[3][0])}" y1="${fmt(outer[3][1])}" x2="${fmt(outer[2][0])}" y2="${fmt(outer[2][1])}" stroke="${trim}" stroke-width="1.8" stroke-linecap="round"/>`;
+
+  const leaves: [number, number][] = isDouble ? [[0.03, 0.485], [0.515, 0.97]] : [[0.05, 0.95]];
+  for (const [l0, l1] of leaves) {
+    // Upper and lower recessed panel bands
+    const pTop = quad(l0 + (l1 - l0) * 0.18, l1 - (l1 - l0) * 0.18, h * 0.56, h * 0.86);
+    const pBot = quad(l0 + (l1 - l0) * 0.18, l1 - (l1 - l0) * 0.18, h * 0.12, h * 0.44);
+    svg += `<polygon points="${ptsStr(pTop)}" fill="none" stroke="${panelStroke}" stroke-width="0.8"/>`;
+    svg += `<polygon points="${ptsStr(pBot)}" fill="none" stroke="${panelStroke}" stroke-width="0.8"/>`;
+  }
+
+  if (isDouble) {
+    // Center seam between double French door leaves
+    const mid = lerp2(a, b, 0.5);
+    const mb = S(mid[0], mid[1], zb);
+    const mt = S(mid[0], mid[1], zb + h);
+    svg += `<line x1="${fmt(mb[0])}" y1="${fmt(mb[1])}" x2="${fmt(mt[0])}" y2="${fmt(mt[1])}" stroke="${darkMode ? "#4c5566" : "#8b94a5"}" stroke-width="1"/>`;
+    // Twin knobs near center seam
+    const k1p = lerp2(a, b, 0.43);
+    const k2p = lerp2(a, b, 0.57);
+    const k1 = S(k1p[0], k1p[1], zb + h * 0.48);
+    const k2 = S(k2p[0], k2p[1], zb + h * 0.48);
+    svg += `<circle cx="${fmt(k1[0])}" cy="${fmt(k1[1])}" r="1.4" fill="${knobColor}"/>`;
+    svg += `<circle cx="${fmt(k2[0])}" cy="${fmt(k2[1])}" r="1.4" fill="${knobColor}"/>`;
+  } else {
+    const kp = lerp2(a, b, 0.82);
+    const k = S(kp[0], kp[1], zb + h * 0.48);
+    svg += `<circle cx="${fmt(k[0])}" cy="${fmt(k[1])}" r="1.3" fill="${knobColor}"/>`;
+  }
+
+  return { depth, svg: `<g class="wall" aria-hidden="true">${svg}</g>` };
+}
+
+function renderWindowDrawable(
+  win: WindowConfig,
+  S: Projector["screen"],
+  wallHeight: number,
+  lowerOffset: number,
+  darkMode: boolean,
+): { depth: number; svg: string } {
+  const zb = (win.level ?? 0) * lowerOffset;
+  const z0 = zb + wallHeight * (win.sill ?? 0.28);
+  const z1 = zb + wallHeight * (win.top ?? 0.88);
+  const [a, b] = win.segment;
+  const q = [S(a[0], a[1], z0), S(b[0], b[1], z0), S(b[0], b[1], z1), S(a[0], a[1], z1)];
+  const depth = (q[0][2] + q[1][2] + q[2][2] + q[3][2]) / 4 + 0.35;
+
+  const glass = darkMode ? "rgba(130,190,245,0.42)" : "rgba(145,205,250,0.58)";
+  const frame = darkMode ? "#c7d1e0" : "#ffffff";
+  const segLen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const panes = win.panes ?? (segLen >= 48 ? 2 : 1);
+
+  let svg = `<polygon points="${ptsStr(q)}" fill="${glass}" stroke="${frame}" stroke-width="1.4" stroke-linejoin="round"/>`;
+  // Window sill highlight
+  svg += `<line x1="${fmt(q[0][0])}" y1="${fmt(q[0][1])}" x2="${fmt(q[1][0])}" y2="${fmt(q[1][1])}" stroke="${frame}" stroke-width="2" stroke-linecap="round"/>`;
+  // Mullion dividers
+  for (let i = 1; i < panes; i++) {
+    const p = lerp2(a, b, i / panes);
+    const bot = S(p[0], p[1], z0);
+    const top = S(p[0], p[1], z1);
+    svg += `<line x1="${fmt(bot[0])}" y1="${fmt(bot[1])}" x2="${fmt(top[0])}" y2="${fmt(top[1])}" stroke="${frame}" stroke-width="1.1"/>`;
+  }
+
+  return { depth, svg: `<g class="wall" aria-hidden="true">${svg}</g>` };
+}
+
+function renderSemiRealVehicle(
+  v: VehicleConfig,
+  charging: boolean,
+  S: Projector["screen"],
+  lowerOffset: number,
+  darkMode: boolean,
+  uid: string,
+): { defs: string; svg: string } {
+  const zb = (v.level ?? -1) * lowerOffset;
+  const cw = v.width ?? 68;
+  const cl = v.length ?? 160;
+  const [cx, cy] = v.at;
+  const dir = v.facing === "south" ? -1 : 1; // +1 = front points north (smaller y)
+  const baseColor = v.color ?? (darkMode ? "#6d7788" : "#8d95a3");
+  const isSuv = (v.body_style ?? "suv") === "suv";
+
+  const pt = (nx: number, ny: number, zOff = 2): Point3D =>
+    S(cx + nx * (cw / 2), cy - ny * dir * (cl / 2), zb + zOff);
+
+  const gradId = `car-${uid}-${esc(v.id)}`;
+  const defs =
+    `<linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">` +
+    `<stop offset="0%" stop-color="${shadeHex(baseColor, 1.16)}"/>` +
+    `<stop offset="50%" stop-color="${baseColor}"/>` +
+    `<stop offset="100%" stop-color="${shadeHex(baseColor, 0.78)}"/>` +
+    `</linearGradient>`;
+
+  // Ground shadow
+  const shadow = [
+    pt(-1.06, 0.94, 0.5),
+    pt(1.06, 0.94, 0.5),
+    pt(1.06, -0.96, 0.5),
+    pt(-1.06, -0.96, 0.5),
+  ];
+
+  // Sculpted car body outline (tapered nose, rounded corners, square-ish SUV rear)
+  const body = [
+    pt(-0.74, 1.0, 2),
+    pt(0.74, 1.0, 2),
+    pt(0.96, 0.86, 2),
+    pt(1.0, 0.52, 2),
+    pt(1.0, -0.78, 2),
+    pt(0.92, -0.96, 2),
+    pt(0.76, -1.0, 2),
+    pt(-0.76, -1.0, 2),
+    pt(-0.92, -0.96, 2),
+    pt(-1.0, -0.78, 2),
+    pt(-1.0, 0.52, 2),
+    pt(-0.96, 0.86, 2),
+  ];
+
+  // Elevated roof panel (gives subtle 3D car height!)
+  const roofZ = 8;
+  const roof = isSuv
+    ? [pt(-0.68, 0.24, roofZ), pt(0.68, 0.24, roofZ), pt(0.68, -0.74, roofZ), pt(-0.68, -0.74, roofZ)]
+    : [pt(-0.66, 0.16, roofZ), pt(0.66, 0.16, roofZ), pt(0.64, -0.52, roofZ), pt(-0.64, -0.52, roofZ)];
+
+  // Windshield (sloping from hood up to roof)
+  const windshield = [
+    pt(-0.78, 0.50, 4),
+    pt(0.78, 0.50, 4),
+    pt(0.68, 0.24, roofZ),
+    pt(-0.68, 0.24, roofZ),
+  ];
+
+  // Rear glass
+  const rearGlass = isSuv
+    ? [pt(-0.68, -0.74, roofZ), pt(0.68, -0.74, roofZ), pt(0.78, -0.90, 4.5), pt(-0.78, -0.90, 4.5)]
+    : [pt(-0.64, -0.52, roofZ), pt(0.64, -0.52, roofZ), pt(0.76, -0.82, 4), pt(-0.76, -0.82, 4)];
+
+  // Side windows
+  const sideL = [pt(-0.88, 0.42, 4), pt(-0.68, 0.22, roofZ), pt(-0.68, -0.72, roofZ), pt(-0.88, -0.82, 4.5)];
+  const sideR = [pt(0.88, 0.42, 4), pt(0.68, 0.22, roofZ), pt(0.68, -0.72, roofZ), pt(0.88, -0.82, 4.5)];
+
+  // Side mirrors
+  const mirL = [pt(-1.0, 0.40, 4), pt(-1.18, 0.34, 4), pt(-1.16, 0.26, 4), pt(-1.0, 0.30, 4)];
+  const mirR = [pt(1.0, 0.40, 4), pt(1.18, 0.34, 4), pt(1.16, 0.26, 4), pt(1.0, 0.30, 4)];
+
+  // Headlights & taillights
+  const hlL = [pt(-0.82, 0.96, 3), pt(-0.46, 0.99, 3), pt(-0.50, 0.91, 3), pt(-0.86, 0.87, 3)];
+  const hlR = [pt(0.82, 0.96, 3), pt(0.46, 0.99, 3), pt(0.50, 0.91, 3), pt(0.86, 0.87, 3)];
+  const tlL = [pt(-0.84, -0.96, 3), pt(-0.48, -0.99, 3), pt(-0.50, -0.92, 3), pt(-0.88, -0.89, 3)];
+  const tlR = [pt(0.84, -0.96, 3), pt(0.48, -0.99, 3), pt(0.50, -0.92, 3), pt(0.88, -0.89, 3)];
+
+  // Hood crease lines
+  const hcL0 = pt(-0.46, 0.88, 3.2);
+  const hcL1 = pt(-0.54, 0.52, 4.2);
+  const hcR0 = pt(0.46, 0.88, 3.2);
+  const hcR1 = pt(0.54, 0.52, 4.2);
+
+  // Dark roof rails (SUV detail)
+  const railL0 = pt(-0.58, 0.16, roofZ + 0.5);
+  const railL1 = pt(-0.58, -0.68, roofZ + 0.5);
+  const railR0 = pt(0.58, 0.16, roofZ + 0.5);
+  const railR1 = pt(0.58, -0.68, roofZ + 0.5);
+
+  const glassFill = darkMode ? "#1c2330" : "#2c384a";
+  const bodyStroke = shadeHex(baseColor, 0.58);
+  const labelPt = pt(0, -0.22, roofZ + 0.5);
+  const chargePt = pt(0, -0.44, roofZ + 0.5);
+
+  let svg = `<g class="labels" aria-hidden="true">`;
+  svg += `<polygon points="${ptsStr(shadow)}" fill="rgba(0,0,0,${darkMode ? "0.42" : "0.22"})"/>`;
+  svg += `<polygon points="${ptsStr(mirL)}" fill="${shadeHex(baseColor, 0.88)}" stroke="${bodyStroke}" stroke-width="0.7"/>`;
+  svg += `<polygon points="${ptsStr(mirR)}" fill="${shadeHex(baseColor, 0.88)}" stroke="${bodyStroke}" stroke-width="0.7"/>`;
+  svg += `<polygon points="${ptsStr(body)}" fill="url(#${gradId})" stroke="${bodyStroke}" stroke-width="1.1" stroke-linejoin="round"/>`;
+  // Hood creases
+  svg += `<line x1="${fmt(hcL0[0])}" y1="${fmt(hcL0[1])}" x2="${fmt(hcL1[0])}" y2="${fmt(hcL1[1])}" stroke="${shadeHex(baseColor, 0.72)}" stroke-width="0.8" opacity="0.65"/>`;
+  svg += `<line x1="${fmt(hcR0[0])}" y1="${fmt(hcR0[1])}" x2="${fmt(hcR1[0])}" y2="${fmt(hcR1[1])}" stroke="${shadeHex(baseColor, 0.72)}" stroke-width="0.8" opacity="0.65"/>`;
+  // Headlights & taillights
+  svg += `<polygon points="${ptsStr(hlL)}" fill="#fff8dc" opacity="0.9"/>`;
+  svg += `<polygon points="${ptsStr(hlR)}" fill="#fff8dc" opacity="0.9"/>`;
+  svg += `<polygon points="${ptsStr(tlL)}" fill="#d93829" opacity="0.88"/>`;
+  svg += `<polygon points="${ptsStr(tlR)}" fill="#d93829" opacity="0.88"/>`;
+  // Glass greenhouse
+  svg += `<polygon points="${ptsStr(windshield)}" fill="${glassFill}" opacity="0.92"/>`;
+  svg += `<polygon points="${ptsStr(rearGlass)}" fill="${glassFill}" opacity="0.9"/>`;
+  svg += `<polygon points="${ptsStr(sideL)}" fill="${glassFill}" opacity="0.78"/>`;
+  svg += `<polygon points="${ptsStr(sideR)}" fill="${glassFill}" opacity="0.78"/>`;
+  // Roof
+  svg += `<polygon points="${ptsStr(roof)}" fill="${shadeHex(baseColor, 1.08)}" stroke="${shadeHex(baseColor, 0.75)}" stroke-width="0.8"/>`;
+  if (isSuv) {
+    svg += `<line x1="${fmt(railL0[0])}" y1="${fmt(railL0[1])}" x2="${fmt(railL1[0])}" y2="${fmt(railL1[1])}" stroke="#333a45" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>`;
+    svg += `<line x1="${fmt(railR0[0])}" y1="${fmt(railR0[1])}" x2="${fmt(railR1[0])}" y2="${fmt(railR1[1])}" stroke="#333a45" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/>`;
+  }
+  svg += `<text class="lbl sm" x="${fmt(labelPt[0])}" y="${fmt(labelPt[1])}" text-anchor="middle" style="fill:${darkMode ? "#1c2230" : "#222834"};stroke:rgba(255,255,255,0.65);stroke-width:2px">${esc(v.name)}</text>`;
+  if (charging) {
+    svg += renderIcon("mdi:lightning-bolt", chargePt[0], chargePt[1], 15, "#f59f00");
+  }
+  svg += `</g>`;
+
+  return { defs, svg };
 }
 
 export interface RenderOptions {
@@ -106,7 +354,7 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
         S(xMax, yMax, zb - lowerOffset),
         S(xMin, yMax, zb - lowerOffset),
       ];
-      g += `<polygon class="floor" points="${ptsStr(sloped)}" fill="${baseFill}" stroke="var(--fp-line)" stroke-width="1"/>`;
+      g += `<polygon class="floor" points="${ptsStr(sloped)}" fill="${baseFill}" stroke="none"/>`;
       const steps = 9;
       for (let i = 0; i <= steps; i++) {
         const y = yMin + ((yMax - yMin) * i) / steps;
@@ -116,7 +364,8 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
         g += `<line x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b[0])}" y2="${fmt(b[1])}" stroke="var(--fp-wall-dark)" stroke-width="1.2"/>`;
       }
     } else {
-      g += `<polygon class="floor" points="${ptsStr(pts)}" fill="${baseFill}" stroke="var(--fp-line)" stroke-width="1"/>`;
+      // No polygon border stroke so open-concept areas (e.g., living/dining/kitchen) flow seamlessly
+      g += `<polygon class="floor" points="${ptsStr(pts)}" fill="${baseFill}" stroke="none"/>`;
     }
 
     if (layer === "lights" && light.on) {
@@ -219,49 +468,23 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
     }
   }
 
-  // Vehicles (drawn on their level above floor, below upper walls)
+  // Vehicles (semi-real sculpted silhouettes drawn on their level)
   let vehiclesSvg = "";
   for (const v of config.vehicles ?? []) {
     const vs = resolveVehicleState(v, states);
     if (!vs.present) continue;
-    const zb = (v.level ?? -1) * lowerOffset;
-    const cw = v.width ?? 64;
-    const cl = v.length ?? 150;
-    const [x, y] = v.at;
-    const body = [
-      S(x - cw / 2, y - cl / 2, zb + 2),
-      S(x + cw / 2, y - cl / 2, zb + 2),
-      S(x + cw / 2, y + cl / 2, zb + 2),
-      S(x - cw / 2, y + cl / 2, zb + 2),
-    ];
-    const glass = [
-      S(x - cw / 2 + 8, y - cl / 2 + 38, zb + 2),
-      S(x + cw / 2 - 8, y - cl / 2 + 38, zb + 2),
-      S(x + cw / 2 - 6, y - cl / 2 + 62, zb + 2),
-      S(x - cw / 2 + 6, y - cl / 2 + 62, zb + 2),
-    ];
-    const lp = S(x, y + 20, zb);
-    vehiclesSvg +=
-      `<g class="labels" aria-hidden="true">` +
-      `<polygon points="${ptsStr(body)}" fill="${darkMode ? "#59606d" : "#8d95a3"}" stroke="var(--fp-cap)" stroke-width="1" stroke-linejoin="round"/>` +
-      `<polygon points="${ptsStr(glass)}" fill="${darkMode ? "#2a3039" : "#c7d2e2"}"/>` +
-      `<text class="lbl sm" x="${fmt(lp[0])}" y="${fmt(lp[1])}" text-anchor="middle" style="fill:#fff;stroke:none">${esc(v.name)}</text>` +
-      (vs.charging ? renderIcon("mdi:lightning-bolt", lp[0], lp[1] + 12, 14, "#ffd43b") : "") +
-      `</g>`;
+    const rendered = renderSemiRealVehicle(v, vs.charging, S, lowerOffset, darkMode, uid);
+    defs += rendered.defs;
+    vehiclesSvg += rendered.svg;
   }
 
-  // Walls and openings depth-sorted back to front
+  // Walls, interior panelled doors, architectural windows, and sensor-backed openings depth-sorted back to front
   const drawables: { depth: number; svg: string }[] = [];
   const lightDir: [number, number] = [-0.6, -0.8];
 
   for (const w of walls) {
     if (w.kind === "open") {
-      const a = S(w.a[0], w.a[1], w.zlo);
-      const b = S(w.b[0], w.b[1], w.zlo);
-      drawables.push({
-        depth: (a[2] + b[2]) / 2 - 999,
-        svg: `<line class="wall" x1="${fmt(a[0])}" y1="${fmt(a[1])}" x2="${fmt(b[0])}" y2="${fmt(b[1])}" stroke="var(--fp-line)" stroke-width="1" stroke-dasharray="3 3"/>`,
-      });
+      // Seamless open-concept transition — no wall or divider line
       continue;
     }
 
@@ -283,17 +506,28 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
       depth,
       svg:
         `<g class="wall">` +
-        `<polygon points="${ptsStr(q)}" fill="${fill}" fill-opacity="${w.kind === "rail" ? "0.55" : "0.82"}"/>` +
+        `<polygon points="${ptsStr(q)}" fill="${fill}" fill-opacity="${w.kind === "rail" ? "0.55" : "0.85"}"/>` +
         `<line x1="${fmt(q[3][0])}" y1="${fmt(q[3][1])}" x2="${fmt(q[2][0])}" y2="${fmt(q[2][1])}" stroke="var(--fp-cap)" stroke-width="${w.kind === "rail" ? "1.2" : "2"}" stroke-linecap="round"/>` +
         `</g>`,
     });
   }
 
+  // Panelled interior doors (single & double French doors)
+  for (const d of config.doors ?? []) {
+    drawables.push(renderDoorDrawable(d, S, H, lowerOffset, darkMode));
+  }
+
+  // Architectural static windows
+  for (const win of config.windows ?? []) {
+    drawables.push(renderWindowDrawable(win, S, H, lowerOffset, darkMode));
+  }
+
+  // Sensor-backed openings (doors, windows, garage doors)
   for (const o of config.openings ?? []) {
     const zb = (o.level ?? 0) * lowerOffset;
     const state = resolveOpeningState(o, states);
-    const z0 = o.kind === "window" ? zb + H * 0.35 : zb;
-    const z1 = o.kind === "window" ? zb + H * 0.85 : zb + H * (o.kind === "garage" ? 0.8 : 0.9);
+    const z0 = o.kind === "window" ? zb + H * 0.28 : zb;
+    const z1 = o.kind === "window" ? zb + H * 0.88 : zb + H * (o.kind === "garage" ? 0.8 : 0.9);
     const q = [
       S(o.segment[0][0], o.segment[0][1], z0),
       S(o.segment[1][0], o.segment[1][1], z0),
@@ -308,12 +542,18 @@ export function renderFloorplanSvg(opts: RenderOptions): string {
         : state === "nodata"
           ? "var(--fp-nodata)"
           : "var(--fp-ok)";
-    const op = state === "open" ? "0.9" : emph ? "0.7" : "0.35";
 
     let svg = "";
-    if (state === "open" && o.kind !== "window") {
+    if (o.kind === "window" && !emph && state === "closed") {
+      // Match architectural glass windows when closed outside security layer
+      const glass = darkMode ? "rgba(130,190,245,0.42)" : "rgba(145,205,250,0.58)";
+      const frame = darkMode ? "#c7d1e0" : "#ffffff";
+      svg += `<polygon points="${ptsStr(q)}" fill="${glass}" stroke="${frame}" stroke-width="1.4" stroke-linejoin="round"/>`;
+      svg += `<line x1="${fmt(q[0][0])}" y1="${fmt(q[0][1])}" x2="${fmt(q[1][0])}" y2="${fmt(q[1][1])}" stroke="${frame}" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (state === "open" && o.kind !== "window") {
       svg += `<polygon points="${ptsStr(q)}" fill="${col}" fill-opacity="0.18" stroke="${col}" stroke-width="2"/>`;
     } else {
+      const op = state === "open" ? "0.9" : emph ? "0.7" : "0.35";
       svg += `<polygon points="${ptsStr(q)}" fill="${col}" fill-opacity="${op}"/>`;
     }
     if (emph) {

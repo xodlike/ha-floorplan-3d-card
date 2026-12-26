@@ -1,4 +1,5 @@
 import type {
+  DoorConfig,
   EdgeKind,
   EdgeOverrideConfig,
   OpeningConfig,
@@ -83,6 +84,7 @@ export function buildWalls(
   segmentOverrides: SegmentOverrideConfig[] = [],
   doorways: Segment2D[] = [],
   openings: OpeningConfig[] = [],
+  doors: DoorConfig[] = [],
 ): WallSegment[] {
   const pairMap = new Map<string, EdgeKind>();
   for (const e of edges) {
@@ -149,9 +151,10 @@ export function buildWalls(
     });
   }
 
-  // Cut out interior doorways and non-window openings from walls
+  // Cut out interior doorways, panelled doors, and non-window openings from walls
   const cuts: Segment2D[] = [
     ...doorways,
+    ...doors.map((d) => d.segment),
     ...openings.filter((o) => o.kind !== "window").map((o) => o.segment),
   ];
 

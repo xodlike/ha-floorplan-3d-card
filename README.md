@@ -13,6 +13,7 @@ A lightweight, phone-first, raised-wall SVG floor plan card for Home Assistant.
   - Occupancy pulses softly; `unknown` / `unavailable` sensors render as **no data** (hatched), never as empty.
   - Openings (doors, windows, garage doors) highlight when open.
   - Vehicles render only when their presence entity reports `home` (or your configured state), with an optional charging indicator.
+- **Architectural detail:** Optional panelled interior doors (`single` or `double` French doors), static architectural windows, open-concept room transitions, and semi-real vehicle silhouettes (`color`, `body_style`, `facing`).
 - **Tap & hold:** Tap opens a room action (defaults to `#<room-id>` for pop-up sheets); hold toggles that room's lights only.
 - **Accessible & smooth:** Uses SVG gradients (no blur filters), honours `prefers-reduced-motion`, provides keyboard focus and screen-reader labels, and ensures ≥44 px tap targets on small rooms.
 

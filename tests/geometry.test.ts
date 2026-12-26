@@ -87,6 +87,21 @@ describe("geometry", () => {
     );
     expect(livingTopSegments).toHaveLength(2);
 
+    // Panelled doors config also cuts openings cleanly out of walls
+    const wallsWithDoors = buildWalls(
+      SAMPLE_ROOMS,
+      46,
+      [],
+      [],
+      [],
+      [],
+      [{ segment: [[120, 100], [160, 100]], style: "double" }],
+    );
+    const doorCutSegments = wallsWithDoors.filter(
+      (w) => w.a[1] === 100 && w.b[1] === 100 && w.rooms.length === 1 && w.rooms[0] === "living",
+    );
+    expect(doorCutSegments).toHaveLength(2);
+
     // Shared edge between living (level 0) and garage (level -1) spans from -46 to 0
     const dropWall = walls.find(
       (w) => w.rooms.includes("living") && w.rooms.includes("garage"),

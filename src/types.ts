@@ -55,6 +55,21 @@ export interface SegmentOverrideConfig {
   kind: EdgeKind;
 }
 
+export interface DoorConfig {
+  segment: Segment2D;
+  style?: "single" | "double";
+  color?: string;
+  level?: number;
+}
+
+export interface WindowConfig {
+  segment: Segment2D;
+  level?: number;
+  sill?: number;
+  top?: number;
+  panes?: number;
+}
+
 export interface OpeningConfig {
   id: string;
   name: string;
@@ -74,6 +89,9 @@ export interface VehicleConfig {
   level?: number;
   width?: number;
   length?: number;
+  color?: string;
+  body_style?: "suv" | "sedan";
+  facing?: "north" | "south";
 }
 
 export interface Floorplan3DConfig {
@@ -87,6 +105,8 @@ export interface Floorplan3DConfig {
   edges?: EdgeOverrideConfig[];
   segment_overrides?: SegmentOverrideConfig[];
   doorways?: Segment2D[];
+  doors?: DoorConfig[];
+  windows?: WindowConfig[];
   openings?: OpeningConfig[];
   vehicles?: VehicleConfig[];
 }
